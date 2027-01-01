@@ -1,0 +1,60 @@
+{
+  "cli": {
+    "Gemini": {
+      "gemini-helium": "low medium high xhigh",
+      "gemini-4-neon": "low medium high xhigh",
+      "gemini-4-carbon": "low medium high",
+      "gemini-4-hydrogen": "low medium high xhigh"
+    },
+    "Claude": {
+      "sonnet": "low medium high xhigh max",
+      "haiku": "low medium high xhigh max",
+      "opus": "low medium high xhigh max",
+      "fable": "low medium high xhigh max"
+    },
+    "ChatGPT": {
+      "gpt-6.2-sol": "low medium high xhigh max ultra",
+      "gpt-6.3-astra": "low medium high xhigh max ultra",
+      "gpt-6.2-astra": "low medium high xhigh max ultra",
+      "gpt-6.1-terra": "low medium high xhigh max ultra",
+      "gpt-6.1-sol": "low medium high xhigh max ultra",
+      "gpt-6-astra": "low medium high xhigh max ultra",
+      "gpt-6-sol": "low medium high xhigh max ultra",
+      "gpt-6-luna": "low medium high xhigh max",
+      "gpt-5.6-luna": "low medium high xhigh max"
+    }
+  },
+  "api": {
+    "Gemini": {
+      "gemini-4-hydrogen": "low medium high xhigh",
+      "gemini-4-neon": "low medium high xhigh",
+      "gemini-4-carbon": "low medium high",
+      "gemini-helium": "minimal low medium high xhigh",
+      "gemini-4-helium": "minimal low medium high xhigh",
+      "gemini-3.8-flash": "low medium high",
+      "gemini-3.6-flash": "minimal low medium high",
+      "gemini-3.5-flash-lite": "minimal low medium high",
+      "gemini-3.1-flash-lite": "minimal low medium high",
+      "gemini-3.1-pro-preview": "low medium high",
+      "gemini-flash-latest": "low medium high",
+      "gemini-pro-latest": "low medium high",
+      "gemini-flash-lite-latest": "minimal low medium high"
+    },
+    "Claude": {
+      "claude-sonnet-5-5": "low medium high xhigh max",
+      "claude-haiku-5-5": "low medium high xhigh max",
+      "claude-opus-5-5": "low medium high xhigh max",
+      "claude-fable-5-2": "low medium high xhigh max",
+      "claude-sonnet-4-6": "low medium high max",
+      "claude-opus-4-6": "low medium high max",
+      "claude-haiku-4-5-20251001": ""
+    },
+    "ChatGPT": {
+      "gpt-5": "minimal low medium high",
+      "gpt-5-mini": "minimal low medium high",
+      "gpt-5-nano": "minimal low medium high",
+      "gpt-5.2": "none low medium high xhigh",
+      "gpt-5.4": "none low medium high xhigh"
+    }
+  }
+}

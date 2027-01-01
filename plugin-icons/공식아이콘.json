@@ -1,0 +1,96 @@
+{
+ "icons": {
+  "youtube": {
+   "ok": true,
+   "from": "https://www.youtube.com/s/desktop/f20cf4c8/img/favicon_144x144.png",
+   "size": 144,
+   "at": "2026-12-08T00:38:57.607Z"
+  },
+  "gmail": {
+   "ok": true,
+   "from": "https://www.gstatic.com/images/branding/product/2x/gmail_2020q4_48dp.png",
+   "size": 96,
+   "at": "2026-12-08T00:38:57.607Z"
+  },
+  "google-drive": {
+   "ok": true,
+   "from": "https://www.gstatic.com/images/branding/product/2x/drive_2020q4_48dp.png",
+   "size": 96,
+   "at": "2026-12-08T00:38:57.607Z"
+  },
+  "google-calendar": {
+   "ok": true,
+   "from": "https://www.gstatic.com/images/branding/product/2x/calendar_2020q4_48dp.png",
+   "size": 96,
+   "at": "2026-12-08T00:38:57.607Z"
+  },
+  "github": {
+   "ok": true,
+   "from": "https://github.githubassets.com/favicons/favicon.png",
+   "size": 32,
+   "at": "2026-12-08T00:38:57.607Z"
+  },
+  "slack": {
+   "ok": false,
+   "reason": "https://a.slack-edge.com/9cc0056/img/icons/favicon-32.png (35x34)",
+   "at": "2026-12-22T15:36:14.837Z"
+  },
+  "notion": {
+   "ok": true,
+   "from": "https://www.notion.so/images/logo-ios.png",
+   "size": 512,
+   "at": "2026-12-08T00:38:57.607Z"
+  },
+  "outlook-email": {
+   "ok": true,
+   "from": "https://res.public.onecdn.static.microsoft/assets/mail/pwa/v4/pngs/apple-touch-icon.png",
+   "size": 180,
+   "at": "2026-12-08T00:38:57.607Z",
+   "waiting": true
+  },
+  "dropbox": {
+   "ok": false,
+   "reason": "https://www.dropbox.com/ (아이콘 링크 없음)",
+   "at": "2026-12-22T15:36:14.837Z"
+  },
+  "hubspot": {
+   "ok": true,
+   "from": "https://www.hubspot.com/hubfs/HubSpot_Logos/HubSpot-Inversed-Favicon.png",
+   "size": 288,
+   "at": "2026-12-08T00:38:57.607Z"
+  },
+  "icloud-mail": {
+   "ok": false,
+   "reason": "https://www.icloud.com/favicons/default-favicon-light-180x180.png (응답 404) / https://www.icloud.com/favicons/default-favicon-light-32x32.png (응답 404)",
+   "at": "2026-12-22T15:36:14.837Z"
+  },
+  "icloud-calendar": {
+   "ok": false,
+   "reason": "https://www.icloud.com/favicons/default-favicon-light-180x180.png (응답 404) / https://www.icloud.com/favicons/default-favicon-light-32x32.png (응답 404)",
+   "at": "2026-12-22T15:36:14.837Z"
+  },
+  "elevenlabs": {
+   "ok": true,
+   "from": "https://elevenlabs.io/apple-icon.png?6592732ab34b1d42",
+   "size": 180,
+   "at": "2026-12-08T00:38:57.607Z"
+  },
+  "sonos": {
+   "ok": false,
+   "reason": "https://www.sonos.com/ (아이콘 링크 없음)",
+   "at": "2026-12-22T15:36:14.837Z"
+  },
+  "hevy": {
+   "ok": true,
+   "from": "https://www.hevyapp.com/wp-content/uploads/cropped-hevy-logo-192x192.png",
+   "size": 192,
+   "at": "2026-12-08T00:38:57.607Z"
+  },
+  "tripsy": {
+   "ok": false,
+   "reason": "https://framerusercontent.com/images/4xxcLxeTur6SPIrEG8pq54OT3Y.png (파일이 너무 큼)",
+   "at": "2026-12-22T15:36:14.837Z"
+  }
+ },
+ "checkedAt": 1797953774837
+}
