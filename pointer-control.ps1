@@ -44,29 +44,35 @@ public sealed class AgentPointer : Form {
 }
 
 # 마지막 입력의 시각만 사용한다. 키 내용이나 이동 경로는 기록하지 않는다.
-function Wait-PointerQuiet([switch]$AfterMiss){
+function Wait-PointerQuiet([switch]$AfterMiss,[switch]$Chess){
+    # 이미 판을 두 차례 확인한 연속 대국만 짧게 기다린다. 새 입력이 있으면 원래 양보 시간을 적용한다.
+    $quiet=5000
+    $initial=[AgentPointer]::Stamp()
+    if($Chess -and !$AfterMiss -and ![AgentPointer]::Busy() -and $script:lastChessStamp -eq $initial -and
+        $script:lastChessPoint -eq [AgentPointer]::Position() -and $script:lastChessWindow -eq [AgentPointer]::GetForegroundWindow()){$quiet=950}
     $clock=[Diagnostics.Stopwatch]::StartNew()
     $until=if($AfterMiss){5000}else{0}
     while($true){
         $ms=$clock.ElapsedMilliseconds
         if($ms -ge 12000){throw '사용자 입력이 계속되어 마우스를 양보했습니다. 화면을 다시 확인하세요.'}
+        if($quiet -lt 5000 -and [AgentPointer]::Stamp() -ne $initial){$quiet=5000}
         if([AgentPointer]::Busy()){$until=$ms+5000}
-        elseif($ms -ge $until -and [AgentPointer]::Idle() -ge 5000){return}
+        elseif($ms -ge $until -and [AgentPointer]::Idle() -ge $quiet){return}
         Start-Sleep -Milliseconds 75
     }
 }
 
 function Invoke-AgentPointer {
-    param([Drawing.Point]$Point,[scriptblock]$Check,[scriptblock]$Send,[switch]$RetryClick,[switch]$Stationary)
+    param([Drawing.Point]$Point,[scriptblock]$Check,[scriptblock]$Send,[switch]$RetryClick,[switch]$Stationary,[switch]$Chess)
     $owner=[AgentPointer]::GetForegroundWindow()
     for($attempt=0;$attempt -lt 2;$attempt++){
-        Wait-PointerQuiet -AfterMiss:($attempt -gt 0)
+        Wait-PointerQuiet -AfterMiss:($attempt -gt 0) -Chess:$Chess
         if(!$owner -or [AgentPointer]::GetForegroundWindow() -ne $owner){throw '대기 중 대상 창이 바뀌었습니다. 화면을 다시 확인하세요.'}
         $stamp=[AgentPointer]::Stamp()
         $origin=[AgentPointer]::Position()
         $badge=[AgentPointer]::new($Point)
         try{
-            Start-Sleep -Milliseconds 400
+            if($Chess){Start-Sleep -Milliseconds 100}else{Start-Sleep -Milliseconds 400}
             if([AgentPointer]::GetForegroundWindow() -ne $owner){throw '조작할 창이 바뀌었습니다.'}
             $lost=[AgentPointer]::Busy() -or [AgentPointer]::Stamp() -ne $stamp -or [AgentPointer]::Position() -ne $origin
             if(!$lost -and !$Stationary){
@@ -81,7 +87,12 @@ function Invoke-AgentPointer {
                 if([AgentPointer]::Position() -eq $Point -and [AgentPointer]::Stamp() -eq $stamp -and ![AgentPointer]::Busy()){
                     # 전송에 들어간 뒤에는 오류가 나도 재전송하지 않는다. 첫 클릭만 전달됐을 수 있다.
                     if($Send){& $Send}
-                    Start-Sleep -Milliseconds 250
+                    if($Chess){
+                        Start-Sleep -Milliseconds 30
+                        $script:lastChessStamp=[AgentPointer]::Stamp()
+                        $script:lastChessPoint=[AgentPointer]::Position()
+                        $script:lastChessWindow=$owner
+                    }else{Start-Sleep -Milliseconds 250}
                     return
                 }
             }

@@ -317,6 +317,38 @@ function Self-Window([IntPtr]$h){
     $t=[AgentInput]::Title($h)
     return ($t -like '*PPADA 에이전트*' -or $t -like '*로컬 Gemma*')
 }
+# 창 윗부분(제목 줄)에 실제로 보이는 글자. 창 제목과 다른 프로그램이 있습니다
+# (2027-01-02 휴대폰과 연결: 화면에는 "휴대폰 화면"이라고 보이는데 창 제목은 기기 이름 "S25 Ultra"라서, 사용자가 말한 창을 찾지 못함).
+# 본문은 내려가지 않고 제목 줄 높이에 걸친 요소만 보며, 창 하나에 0.3초까지만 씁니다.
+function Window-Header([IntPtr]$h){
+    $names=New-Object System.Collections.ArrayList
+    $watch=[Diagnostics.Stopwatch]::StartNew()
+    try{
+        $b=New-Object AgentInput+RECT;[void][AgentInput]::GetWindowRect($h,[ref]$b)
+        $walker=[Windows.Automation.TreeWalker]::ControlViewWalker
+        $queue=New-Object System.Collections.Queue
+        $queue.Enqueue(@{el=[Windows.Automation.AutomationElement]::FromHandle($h);depth=0})
+        $seen=0
+        while($queue.Count -and $seen -lt 80 -and $names.Count -lt 4 -and $watch.ElapsedMilliseconds -lt 300){
+            $item=$queue.Dequeue()
+            $child=$walker.GetFirstChild($item.el)
+            while($child -and $seen -lt 80 -and $names.Count -lt 4 -and $watch.ElapsedMilliseconds -lt 300){
+                $seen++
+                try{
+                    $c=$child.Current;$r=$c.BoundingRectangle
+                    if(!$r.IsEmpty -and !$c.IsOffscreen -and ($r.Top-$b.Top) -lt 70){
+                        $name=([string]$c.Name).Trim()
+                        if($c.ControlType -eq [Windows.Automation.ControlType]::Text){
+                            if($r.Height -lt 50 -and $name.Length -ge 2 -and $name.Length -le 80 -and $name -match '[가-힣A-Za-z]{2,}' -and !$names.Contains($name)){[void]$names.Add($name)}
+                        }elseif($item.depth -lt 7){$queue.Enqueue(@{el=$child;depth=$item.depth+1})}
+                    }
+                }catch{}
+                $child=$walker.GetNextSibling($child)
+            }
+        }
+    }catch{}
+    return @($names)
+}
 # 다른 AI 앱(Claude, ChatGPT/Codex)은 절대 조작하지 않습니다.
 function Blocked-Window([IntPtr]$h){
     $i=Window-Info $h
@@ -1037,7 +1069,10 @@ function Ui-ReadPage([IntPtr]$h){
     return @{title=[AgentInput]::Title($h);text=($lines -join "`n");buttons=@($press)}
 }
 function Invoke-Request{
-if($req.action -in 'click','drag','scroll'){Wait-PointerQuiet}
+$chessMove=($req.action -eq 'drag' -and $req.intent -match '^오스카 체스 [a-h][1-8][a-h][1-8]q?$' -and $req.selectedHandle -and
+    [AgentInput]::GetForegroundWindow().ToInt64() -eq [long]$req.selectedHandle -and
+    (Window-Info ([IntPtr]([long]$req.selectedHandle))).process -in 'YourPhoneAppProxyHost','PhoneExperienceHost')
+if($req.action -in 'click','drag','scroll'){Wait-PointerQuiet -Chess:$chessMove}
 switch($req.action){
   'look' {
     # passive: 조건을 기다리며 여러 번 확인할 때는 선택한 창을 앞으로 가져오지 않고 뒤에 있는 채로 읽습니다(2026-12-08: 3초마다 강의 창이 맨 앞으로 튀어나옴).
@@ -1087,7 +1122,7 @@ switch($req.action){
     $editorValues=New-Object System.Collections.ArrayList
     $watch=[Diagnostics.Stopwatch]::StartNew()
     $blocked=(Blocked-Window $fg) -or (Self-Window $fg)
-    if(!(Self-Window $fg) -and !$blocked){
+    if(!(Self-Window $fg) -and !$blocked -and !($req.png -eq $true -and $req.grid -eq $false)){
       try{
         $root=[Windows.Automation.AutomationElement]::FromHandle($fg)
         if((Window-Info $fg).process -eq 'mspaint'){
@@ -1187,7 +1222,8 @@ switch($req.action){
     $g.Flush()
     $cleanStream=New-Object IO.MemoryStream
     try{
-      $small.Save($cleanStream,[Drawing.Imaging.ImageFormat]::Jpeg)
+      # png: 체스판처럼 픽셀을 그대로 비교할 때는 뭉개지지 않는 형식으로 넘깁니다.
+      if($req.png -eq $true){$small.Save($cleanStream,[Drawing.Imaging.ImageFormat]::Png)}else{$small.Save($cleanStream,[Drawing.Imaging.ImageFormat]::Jpeg)}
       $cleanImage=[Convert]::ToBase64String($cleanStream.ToArray())
     }finally{$cleanStream.Dispose()}
     # 1단계: 좌표 격자 (번호표가 없는 곳도 정확히 누를 수 있게, 캡처 이미지 좌표를 100px마다 표시)
@@ -1242,7 +1278,8 @@ switch($req.action){
     $rect.Left=$frame.rect[0];$rect.Top=$frame.rect[1];$rect.Right=$frame.rect[2];$rect.Bottom=$frame.rect[3]
     $points=@(foreach($p in $req.points){[Drawing.Point]::new([int]$p.x,[int]$p.y)})
     if($points.Count -lt 2){throw '드래그할 두 점이 필요합니다.'}
-    Invoke-AgentPointer -Point $points[0] -Check { Guard-Input ([AgentInput]::GetForegroundWindow()) } -Send {
+    # 요청 시작 시 확인한 휴대폰 체스 드래그에만 짧은 대기를 적용한다.
+    Invoke-AgentPointer -Point $points[0] -Chess:$chessMove -Check { Guard-Input ([AgentInput]::GetForegroundWindow()) } -Send {
         [AgentInput]::Stroke($fg,[uint32]$frame.pid,$rect,[Drawing.Point[]]$points)
     }
     @{ok=$true;points=$points.Count;window=(Window-Info $fg)} | ConvertTo-Json -Depth 4 -Compress
@@ -1483,6 +1520,7 @@ switch($req.action){
     @{ok=$true} | ConvertTo-Json -Compress
   }
   'windows' {
+    $headerWatch=[Diagnostics.Stopwatch]::StartNew()
     $list=foreach($h in [AgentInput]::TopWindows()){
       $info=Window-Info $h
       if($info.process -in 'TextInputHost','ShellExperienceHost','SearchHost','StartMenuExperienceHost'){continue}
@@ -1490,6 +1528,11 @@ switch($req.action){
       # WinUI 3 앱은 보이지 않는 도움말·팝업 호스트 창("팝업 호스트")을 수십 개 띄워 둡니다. 목록과 창 고르기에서 뺍니다.
       if($info.class -ceq 'Microsoft.UI.Content.PopupWindowSiteBridge'){continue}
       if(Transient-Window $h){continue}
+      # header: 사용자가 말한 창을 찾을 때만 읽습니다. 브라우저는 제목에 페이지 이름이 있고, 다른 AI 앱과 이 앱의 창은 읽지 않습니다.
+      if($req.header -eq $true -and $headerWatch.ElapsedMilliseconds -lt 2500 -and ![AgentInput]::IsIconic($h) -and
+         $info.process -notmatch '^(chrome|msedge|whale|brave|firefox|opera|vivaldi|arc)$' -and !(Self-Window $h) -and !(Blocked-Window $h)){
+        $info.header=@(Window-Header $h)
+      }
       $info
     }
     @{foreground=(Window-Info ([AgentInput]::GetForegroundWindow()));windows=@($list | Select-Object -First 40)} | ConvertTo-Json -Compress -Depth 4

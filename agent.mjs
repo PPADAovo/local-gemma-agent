@@ -924,7 +924,7 @@ async function main() {
         const child=job.child;
         const expire=()=>setTimeout(()=>child.kill(),timeout);
         let timer=expire();
-        child.stdin.on('error',()=>{});
+        if(!viaDaemon)child.stdin.on('error',()=>{});
         const lines=viaDaemon?job.approvals:createInterface({input:child.stderr});
         lines.on('line',async line=>{
           if(!line.startsWith('@appApproval '))return;
@@ -1365,7 +1365,7 @@ async function main() {
           const focused=action.focusedWindow;
           // passive: 선택한 창을 앞으로 가져오지 않고 뒤에 둔 채로 읽습니다(기다리며 되풀이 확인할 때).
           let r;
-          try{r=await computer({action:'look',maxWidth:1024,menuBarOnly:action.menuBarOnly===true,expect:action.expect,...(action.passive?{passive:true}:{}),
+          try{r=await computer({action:'look',maxWidth:action.boardImage===true?4096:1024,...(action.boardImage===true?{png:true,ocr:action.boardText===true,grid:false}:{}),menuBarOnly:action.menuBarOnly===true,expect:action.expect,...(action.passive?{passive:true}:{}),
             ...(focused?.handle && focused.pid?{selectedHandle:focused.handle,selectedPid:focused.pid}:{})},60000);}
           catch(error){
             // 조작하던 창이 닫혔는데도 그 창만 계속 찾아 같은 실패를 되풀이하던 것을 끊습니다.
@@ -1377,7 +1377,7 @@ async function main() {
           }
           // 2단계: AI가 본 화면을 파일로 저장 → 3단계: 채팅의 작업 기록에 미리보기로 표시(📷 줄)
           // 작업 기록용 화면 사본도, 사용자에게 보여 줄 때(조작 후 첫 화면)만 저장합니다.
-          try{if(r?.image && !screenShown){const dir=fileURLToPath(new URL('./작업로그/화면/'+screenRun+'/',import.meta.url));await fs.mkdir(dir,{recursive:true});const f=path.join(dir,String(++screenNo).padStart(2,'0')+'.jpg');await fs.writeFile(f,Buffer.from(r.image,'base64'));progress('📷 '+f);}}catch{}
+          try{if(r?.image && !screenShown && !(action.boardImage&&!native)){const dir=fileURLToPath(new URL('./작업로그/화면/'+screenRun+'/',import.meta.url));await fs.mkdir(dir,{recursive:true});const f=path.join(dir,String(++screenNo).padStart(2,'0')+'.jpg');await fs.writeFile(f,Buffer.from(r.image,'base64'));progress('📷 '+f);}}catch{}
           // 스크린샷 요청이어도 파일은 요청당 한 장만 저장합니다(여러 장을 요청한 경우만 예외). 나머지 look은 화면 확인용입니다.
           const manyShots=wantsManyShots(currentInput);
           if(r?.image && (manyShots || !screenshotSaved) && (action.saveCapture===true || isScreenshotRequest(currentInput))){
@@ -1394,8 +1394,9 @@ async function main() {
         }
         case 'windows': {
           // 모델에게는 창 제목·번호·프로그램만 보여 줍니다(좌표까지 넣으면 매번 수천 글자가 쌓여 모델의 기억 한도를 넘김).
-          const r=await computer({action:'windows'});
-          const slim=w=>w&&{title:w.title,handle:w.handle,pid:w.pid,process:w.process};
+          // header: 창 제목 줄에 실제로 보이는 글자까지 읽습니다(창 제목과 다른 앱이 있음. 사용자가 말한 창을 찾을 때만 씀).
+          const r=await computer({action:'windows',...(action.header===true?{header:true}:{})});
+          const slim=w=>w&&{title:w.title,handle:w.handle,pid:w.pid,process:w.process,...([].concat(w.header||[]).length?{header:[].concat(w.header).map(String)}:{})};
           return r&&typeof r==='object'?{foreground:slim(r.foreground),windows:(Array.isArray(r.windows)?r.windows:[]).filter(w=>w?.title).map(slim)}:r;
         }
         case 'focus': return computer({action:'focus',text:action.text});
